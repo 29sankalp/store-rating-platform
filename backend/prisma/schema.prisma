@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  NORMAL_USER
+  STORE_OWNER
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+
+  name        String    @db.VarChar(60)
+  email       String    @unique @db.VarChar(255)
+  password    String
+  address     String    @db.VarChar(400)
+
+  role        Role      @default(NORMAL_USER)
+
+  // Relations
+  ownedStores Store[]
+  ratings     Rating[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([email])
+  @@index([role])
+  @@index([name])
+}
+
+model Store {
+  id            Int       @id @default(autoincrement())
+
+  name          String    @db.VarChar(255)
+  email         String    @db.VarChar(255)
+  address       String    @db.VarChar(400)
+
+  ownerId       Int
+  owner         User      @relation(fields: [ownerId], references: [id])
+
+  ratings       Rating[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([name])
+  @@index([address])
+  @@index([ownerId])
+}
+
+model Rating {
+  id          Int       @id @default(autoincrement())
+
+  userId      Int
+  storeId     Int
+
+  rating      Int
+
+  user        User      @relation(fields: [userId], references: [id])
+  store       Store     @relation(fields: [storeId], references: [id])
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // One user can rate one store only once
+  @@unique([userId, storeId])
+
+  @@index([storeId])
+  @@index([userId])
+}
